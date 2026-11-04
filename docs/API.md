@@ -19,24 +19,24 @@ const result = identify(input: string, options?: IdentifyOptions): IdentifyResul
 
 ### `IdentifyOptions`
 
-| Option | Type | Default | Notes |
-|---|---|---|---|
-| `allMatches` | `boolean` | `true` | populate `matches` with every surviving candidate |
-| `maxMatches` | `number` | `10` | cap on `matches` length |
-| `db` | `string \| PatternEntry[]` | built-in DB | path to a user DB file, or inline entries, **merged** over the built-in set |
-| `echoInput` | `boolean` | `false` | ⚠ include the full input string in the result |
+| Option       | Type                       | Default     | Notes                                                                       |
+| ------------ | -------------------------- | ----------- | --------------------------------------------------------------------------- |
+| `allMatches` | `boolean`                  | `true`      | populate `matches` with every surviving candidate                           |
+| `maxMatches` | `number`                   | `10`        | cap on `matches` length                                                     |
+| `db`         | `string \| PatternEntry[]` | built-in DB | path to a user DB file, or inline entries, **merged** over the built-in set |
+| `echoInput`  | `boolean`                  | `false`     | ⚠ include the full input string in the result                               |
 
 ### `IdentifyResult`
 
 ```ts
 interface IdentifyResult {
-  preview: string            // "ghp_****…0000" — first 4 + last 4, elided
-  matches: Match[]           // every candidate that survived MATCH
-  best: Match | null         // highest confidence; ties broken by pattern order
+  preview: string // "ghp_****…0000" — first 4 + last 4, elided
+  matches: Match[] // every candidate that survived MATCH
+  best: Match | null // highest confidence; ties broken by pattern order
   stats: {
     candidatesConsidered: number
-    elapsedNs: number        // high-res timer; performance is a spec, not a hope
-    error?: string           // set only when a stage degraded (never throws)
+    elapsedNs: number // high-res timer; performance is a spec, not a hope
+    error?: string // set only when a stage degraded (never throws)
   }
 }
 ```
@@ -45,27 +45,27 @@ interface IdentifyResult {
 
 ```ts
 interface Match {
-  typeId: string             // "github-pat-classic" — the DB entry id
-  provider: string           // "GitHub"
-  label: string              // "classic personal access token"
-  category: string           // "api-key" | "oauth-token" | "private-key" | ...
+  typeId: string // "github-pat-classic" — the DB entry id
+  provider: string // "GitHub"
+  label: string // "classic personal access token"
+  category: string // "api-key" | "oauth-token" | "private-key" | ...
   severity: 'high' | 'medium' | 'low'
   validity: 'valid' | 'structurally-valid' | 'invalid' | 'unknown'
-  confidence: number         // 0..1, sum of earned factor weights
+  confidence: number // 0..1, sum of earned factor weights
   confidenceFactors: string[] // e.g. ["prefix-exact", "length-exact", "charset-clean"]
-  decoded?: Record<string, unknown>   // JWT header/payload, URL credentials, PEM header
-  references: string[]       // provider doc + provenance links from the DB entry
+  decoded?: Record<string, unknown> // JWT header/payload, URL credentials, PEM header
+  references: string[] // provider doc + provenance links from the DB entry
 }
 ```
 
 ### `validity` semantics
 
-| Value | Meaning |
-|---|---|
-| `valid` | format correct **and** internal checksum (where the format defines one) verified |
-| `structurally-valid` | prefix, length, charset all correct; nothing further exists to verify |
-| `invalid` | matched by pattern but failed a validator (corrupted paste, malformed value) |
-| `unknown` | weak signal only (e.g. future entropy detector), or a stage degraded |
+| Value                | Meaning                                                                          |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `valid`              | format correct **and** internal checksum (where the format defines one) verified |
+| `structurally-valid` | prefix, length, charset all correct; nothing further exists to verify            |
+| `invalid`            | matched by pattern but failed a validator (corrupted paste, malformed value)     |
+| `unknown`            | weak signal only (e.g. future entropy detector), or a stage degraded             |
 
 ## 3. Example
 
@@ -73,13 +73,13 @@ interface Match {
 // synthetic example token — all zeros, not a real credential
 const r = identify('Bearer ghp_000000000000000000000000000000000000')
 
-r.preview            // "ghp_****…0000"
-r.best?.provider     // "GitHub"
-r.best?.validity     // "structurally-valid"
-r.best?.confidence   // 0.85
+r.preview // "ghp_****…0000"
+r.best?.provider // "GitHub"
+r.best?.validity // "structurally-valid"
+r.best?.confidence // 0.85
 r.best?.confidenceFactors
-                     // ["prefix-exact", "length-exact", "charset-clean"]
-r.stats.elapsedNs    // e.g. 184_000 — < 1 ms budget from ARCHITECTURE.md §5
+// ["prefix-exact", "length-exact", "charset-clean"]
+r.stats.elapsedNs // e.g. 184_000 — < 1 ms budget from ARCHITECTURE.md §5
 ```
 
 JWT input, showing `decoded`:
@@ -87,9 +87,9 @@ JWT input, showing `decoded`:
 ```ts
 // synthetic textbook JWT (jwt.io-style example, not a real token)
 const r = identify('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SYNTHETICexamp1eSignature')
-r.best?.typeId       // "jwt"
-r.best?.decoded      // { header: { alg: "HS256" }, payload: { sub: "1234567890" } }
-r.best?.confidence   // 0.70  (prefix-exact + charset-clean + structure-decoded)
+r.best?.typeId // "jwt"
+r.best?.decoded // { header: { alg: "HS256" }, payload: { sub: "1234567890" } }
+r.best?.confidence // 0.70  (prefix-exact + charset-clean + structure-decoded)
 ```
 
 ## 4. Package plan

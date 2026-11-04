@@ -31,7 +31,7 @@ Version 0.1 (draft) · small, shipped increments — each release is usable on i
 
 - Benchmark harness published with the repo; regression gates on the perf budget.
 - Plugin entry packs (beyond JSON merging).
-- DB v2 schema candidates: context hints (nearby field names as a *tiebreaker*, never as the primary signal — ADR-001).
+- DB v2 schema candidates: context hints (nearby field names as a _tiebreaker_, never as the primary signal — ADR-001).
 
 ## v1.0.0 — the stable core
 

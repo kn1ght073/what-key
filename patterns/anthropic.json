@@ -1,0 +1,64 @@
+{
+  "entries": [
+    {
+      "id": "anthropic-api-key",
+      "provider": "Anthropic",
+      "label": "API key",
+      "category": "api-key",
+      "severity": "high",
+      "tier": 1,
+      "prefix": "sk-ant-api03-",
+      "pattern": "^sk-ant-api03-.+$",
+      "validators": {
+        "charset": "[A-Za-z0-9_\\-]",
+        "length": {
+          "min": 40,
+          "max": 146
+        }
+      },
+      "references": [
+        "https://docs.anthropic.com/en/api/getting-started",
+        "https://github.com/trufflesecurity/trufflehog"
+      ],
+      "testVectors": [
+        {
+          "kind": "positive",
+          "value": "sk-ant-api03-0000000000000000000000000000000000000000",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "positive",
+          "value": "sk-ant-api03-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "sk-ant-api03-short",
+          "expect": {
+            "validity": "invalid"
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "sk-ant-api02-0000000000000000000000000000000000000000",
+          "expect": {
+            "validity": "no-match"
+          }
+        },
+        {
+          "kind": "adversarial",
+          "value": "sk-ant-api03-0000000000000000000000000000000000000000 0",
+          "expect": {
+            "validity": "invalid"
+          }
+        }
+      ]
+    }
+  ]
+}

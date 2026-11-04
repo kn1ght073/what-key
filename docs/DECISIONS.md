@@ -6,7 +6,7 @@ Compact ADRs. Format: **Context → Decision → Consequences**. Decisions are r
 
 ### ADR-001 — Value-based detection, not field-name-based
 
-**Context.** Existing redaction tooling (pino's `redact`, `fast-redact`) configures *field paths* to mask. Secrets arrive under unknown field names, naked inside error messages, or as pasted text with no field at all.
+**Context.** Existing redaction tooling (pino's `redact`, `fast-redact`) configures _field paths_ to mask. Secrets arrive under unknown field names, naked inside error messages, or as pasted text with no field at all.
 
 **Decision.** `what-key` classifies the value itself — pattern, charset, length, structure — independent of where the value was found.
 

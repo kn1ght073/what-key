@@ -18,30 +18,32 @@ patterns/
 
 ## 2. Entry schema
 
-| Field | Req. | Type | Notes |
-|---|---|---|---|
-| `id` | ✔ | `string` | stable slug, e.g. `github-pat-classic` |
-| `provider` | ✔ | `string` | display name, e.g. `GitHub` |
-| `label` | ✔ | `string` | human type name, e.g. `classic personal access token` |
-| `category` | ✔ | `string` | `api-key` · `oauth-token` · `private-key` · `signed-token` · `url-credentials` |
-| `severity` | ✔ | `string` | `high` (secret) · `medium` · `low` (publishable key) |
-| `pattern` | ✔ | `string` | regex source, start-anchored |
-| `patternFlags` | | `string[]` | defaults to none; no `g` (single classification per string) |
-| `tier` | ✔ | `integer` | match order: 1 prefix-anchored, 2 structural, 3 generic/entropy |
-| `validators` | ✔ | `object` | see below |
-| `decoder` | | `string` | decoder id: `jwt` · `url-credentials` · `pem-header` · none |
-| `references` | ✔ | `string[]` | ≥ 1 provider doc + ≥ 1 provenance link |
-| `testVectors` | ✔ | `object[]` | see §6 |
+| Field          | Req. | Type       | Notes                                                                                                                                                                                      |
+| -------------- | ---- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`           | ✔    | `string`   | stable slug, e.g. `github-pat-classic`                                                                                                                                                     |
+| `provider`     | ✔    | `string`   | display name, e.g. `GitHub`                                                                                                                                                                |
+| `label`        | ✔    | `string`   | human type name, e.g. `classic personal access token`                                                                                                                                      |
+| `category`     | ✔    | `string`   | `api-key` · `oauth-token` · `private-key` · `signed-token` · `url-credentials`                                                                                                             |
+| `severity`     | ✔    | `string`   | `high` (secret) · `medium` · `low` (publishable key)                                                                                                                                       |
+| `pattern`      | ✔    | `string`   | regex source, start-anchored                                                                                                                                                               |
+| `patternFlags` |      | `string[]` | defaults to none; no `g` (single classification per string)                                                                                                                                |
+| `tier`         | ✔    | `integer`  | match order: 1 prefix-anchored, 2 structural, 3 generic/entropy                                                                                                                            |
+| `prefix`       | ✔    | `string`   | literal prefix the value must start with; validators apply to the payload **after** it                                                                                                     |
+| `pattern`      | ✔    | `string`   | regex source, start-anchored, deliberately loose (`^ghp_.+$`) — exact lengths live in `validators`, so malformed values surface as `invalid` candidates instead of dying silently at MATCH |
+| `validators`   | ✔    | `object`   | see below                                                                                                                                                                                  |
+| `decoder`      |      | `string`   | decoder id: `jwt` · `url-credentials` · `pem-header` · none                                                                                                                                |
+| `references`   | ✔    | `string[]` | ≥ 1 provider doc + ≥ 1 provenance link                                                                                                                                                     |
+| `testVectors`  | ✔    | `object[]` | see §6                                                                                                                                                                                     |
 
 `validators`:
 
-| Field | Type | Notes |
-|---|---|---|
-| `charset` | `string` | regex character class the **entire** payload must satisfy |
-| `length` | `{ min, max }` | exact when `min === max` |
-| `forbidden` | `string[]` | substrings that disqualify (e.g. whitespace) |
-| `structure` | `string` | named structural check id, if any |
-| `checksum` | `string` | named checksum fn id, if the format has one (rare) |
+| Field       | Type           | Notes                                                     |
+| ----------- | -------------- | --------------------------------------------------------- |
+| `charset`   | `string`       | regex character class the **entire** payload must satisfy |
+| `length`    | `{ min, max }` | exact when `min === max`                                  |
+| `forbidden` | `string[]`     | substrings that disqualify (e.g. whitespace)              |
+| `structure` | `string`       | named structural check id, if any                         |
+| `checksum`  | `string`       | named checksum fn id, if the format has one (rare)        |
 
 ## 3. Example entry
 
@@ -53,19 +55,28 @@ patterns/
   "category": "api-key",
   "severity": "high",
   "tier": 1,
-  "pattern": "^ghp_[A-Za-z0-9]{36}$",
+  "prefix": "ghp_",
+  "pattern": "^ghp_.+$",
   "validators": {
     "charset": "[A-Za-z0-9]",
-    "length": { "min": 40, "max": 40 }
+    "length": { "min": 36, "max": 36 }
   },
   "references": [
     "https://docs.github.com/en/authentication",
     "https://github.com/gitleaks/gitleaks"
   ],
   "testVectors": [
-    { "kind": "positive", "value": "ghp_000000000000000000000000000000000000", "expect": { "validity": "structurally-valid", "confidence": 0.85 } },
+    {
+      "kind": "positive",
+      "value": "ghp_000000000000000000000000000000000000",
+      "expect": { "validity": "structurally-valid", "confidence": 0.85 }
+    },
     { "kind": "negative", "value": "ghp_short", "expect": { "validity": "invalid" } },
-    { "kind": "adversarial", "value": "ghp_00000000000000000000000000000000000!", "expect": { "validity": "invalid" } }
+    {
+      "kind": "adversarial",
+      "value": "ghp_00000000000000000000000000000000000!",
+      "expect": { "validity": "invalid" }
+    }
   ]
 }
 ```
@@ -74,26 +85,26 @@ patterns/
 
 15 ship in v0.1.0; 3 more in v0.2.0. Format sketches below are planning-level (verified against provider docs at implementation time — see §5).
 
-| # | id | format sketch | v |
-|---|---|---|---|
-| 1 | `aws-access-key-id` | `AKIA` / `ASIA` + 16 `[0-9A-Z]` | 0.1 |
-| 2 | `aws-secret-access-key` | 40 chars, charset-valid — **entropy-assisted**, no literal anchor | 0.2 |
-| 3 | `github-token-family` | `ghp_` `gho_` `ghu_` `ghs_` `ghr_` + 36 base62 | 0.1 |
-| 4 | `github-fine-grained-pat` | `github_pat_` + long base62-ish | 0.1 |
-| 5 | `stripe-secret-key` | `sk_live_` / `sk_test_` + 24+ alnum | 0.1 |
-| 6 | `stripe-restricted-key` | `rk_live_` / `rk_test_` + 24+ alnum | 0.2 |
-| 7 | `stripe-publishable-key` | `pk_live_` / `pk_test_` + 24+ alnum (severity: low) | 0.1 |
-| 8 | `slack-token-family` | `xoxb-` `xoxa-` `xoxp-` `xoxr-` `xoxs-` `xoxe-` + long tail | 0.1 |
-| 9 | `openai-api-key` | `sk-` + 48 alnum (legacy) · `sk-proj-…` · `sk-svcacct-…` | 0.1 |
-| 10 | `anthropic-api-key` | `sk-ant-api03-…` — ordered **before** generic `sk-` | 0.1 |
-| 11 | `google-api-key` | `AIza` + 35 `[0-9A-Za-z_-]` | 0.1 |
-| 12 | `sendgrid-api-key` | `SG.` + 22 + `.` + 43 (`[A-Za-z0-9_-]`) | 0.1 |
-| 13 | `npm-access-token` | `npm_` + 36 `[A-Za-z0-9]` | 0.1 |
-| 14 | `gitlab-pat` | `glpat-` + 20+ `[A-Za-z0-9_-]` | 0.1 |
-| 15 | `twilio-api-key` | `SK` + 32 hex | 0.1 |
-| 16 | `telegram-bot-token` | 8–10 digits + `:AA` + 33 `[A-Za-z0-9_-]` | 0.2 |
-| 17 | `pem-private-key-block` | `-----BEGIN (RSA \|EC \|OPENSSH \|PGP )?PRIVATE KEY( BLOCK)?-----` | 0.1 |
-| 18 | `jwt` | `eyJ…` 3 base64url segments (decoder: `jwt`) | 0.1 |
+| #   | id                        | format sketch                                                      | v   |
+| --- | ------------------------- | ------------------------------------------------------------------ | --- |
+| 1   | `aws-access-key-id`       | `AKIA` / `ASIA` + 16 `[0-9A-Z]`                                    | 0.1 |
+| 2   | `aws-secret-access-key`   | 40 chars, charset-valid — **entropy-assisted**, no literal anchor  | 0.2 |
+| 3   | `github-token-family`     | `ghp_` `gho_` `ghu_` `ghs_` `ghr_` + 36 base62                     | 0.1 |
+| 4   | `github-fine-grained-pat` | `github_pat_` + long base62-ish                                    | 0.1 |
+| 5   | `stripe-secret-key`       | `sk_live_` / `sk_test_` + 24+ alnum                                | 0.1 |
+| 6   | `stripe-restricted-key`   | `rk_live_` / `rk_test_` + 24+ alnum                                | 0.2 |
+| 7   | `stripe-publishable-key`  | `pk_live_` / `pk_test_` + 24+ alnum (severity: low)                | 0.1 |
+| 8   | `slack-token-family`      | `xoxb-` `xoxa-` `xoxp-` `xoxr-` `xoxs-` `xoxe-` + long tail        | 0.1 |
+| 9   | `openai-api-key`          | `sk-` + 48 alnum (legacy) · `sk-proj-…` · `sk-svcacct-…`           | 0.1 |
+| 10  | `anthropic-api-key`       | `sk-ant-api03-…` — ordered **before** generic `sk-`                | 0.1 |
+| 11  | `google-api-key`          | `AIza` + 35 `[0-9A-Za-z_-]`                                        | 0.1 |
+| 12  | `sendgrid-api-key`        | `SG.` + 22 + `.` + 43 (`[A-Za-z0-9_-]`)                            | 0.1 |
+| 13  | `npm-access-token`        | `npm_` + 36 `[A-Za-z0-9]`                                          | 0.1 |
+| 14  | `gitlab-pat`              | `glpat-` + 20+ `[A-Za-z0-9_-]`                                     | 0.1 |
+| 15  | `twilio-api-key`          | `SK` + 32 hex                                                      | 0.1 |
+| 16  | `telegram-bot-token`      | 8–10 digits + `:AA` + 33 `[A-Za-z0-9_-]`                           | 0.2 |
+| 17  | `pem-private-key-block`   | `-----BEGIN (RSA \|EC \|OPENSSH \|PGP )?PRIVATE KEY( BLOCK)?-----` | 0.1 |
+| 18  | `jwt`                     | `eyJ…` 3 base64url segments (decoder: `jwt`)                       | 0.1 |
 
 ## 5. Sourcing rules
 

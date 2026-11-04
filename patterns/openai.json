@@ -1,0 +1,124 @@
+{
+  "entries": [
+    {
+      "id": "openai-api-key-legacy",
+      "provider": "OpenAI",
+      "label": "API key (legacy format)",
+      "category": "api-key",
+      "severity": "high",
+      "tier": 1,
+      "prefix": "sk-",
+      "pattern": "^sk-.+$",
+      "validators": {
+        "charset": "[A-Za-z0-9]",
+        "length": {
+          "min": 48,
+          "max": 48
+        }
+      },
+      "references": [
+        "https://platform.openai.com/docs/api-reference/authentication",
+        "https://github.com/trufflesecurity/trufflehog"
+      ],
+      "testVectors": [
+        {
+          "kind": "positive",
+          "value": "sk-000000000000000000000000000000000000000000000000",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "positive",
+          "value": "sk-abc123abc123abc123abc123abc123abc123abc123abc123",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "sk-short",
+          "expect": {
+            "validity": "invalid"
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "sk-0000000000000000000000000000000000000000000000000",
+          "expect": {
+            "validity": "invalid"
+          }
+        },
+        {
+          "kind": "adversarial",
+          "value": "sk-000000000000000000000000000000000000000000000000$",
+          "expect": {
+            "validity": "invalid"
+          }
+        }
+      ]
+    },
+    {
+      "id": "openai-project-key",
+      "provider": "OpenAI",
+      "label": "project-scoped API key",
+      "category": "api-key",
+      "severity": "high",
+      "tier": 1,
+      "prefix": "sk-proj-",
+      "pattern": "^sk-proj-.+$",
+      "validators": {
+        "charset": "[A-Za-z0-9_\\-]",
+        "length": {
+          "min": 40,
+          "max": 192
+        }
+      },
+      "references": [
+        "https://platform.openai.com/docs/api-reference/authentication",
+        "https://github.com/trufflesecurity/trufflehog"
+      ],
+      "testVectors": [
+        {
+          "kind": "positive",
+          "value": "sk-proj-0000000000000000000000000000000000000000",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "positive",
+          "value": "sk-proj-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "sk-proj-short",
+          "expect": {
+            "validity": "invalid"
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "sk-project-0000000000000000000000000000000000000000",
+          "expect": {
+            "validity": "no-match"
+          }
+        },
+        {
+          "kind": "adversarial",
+          "value": "sk-proj-0000000000000000000000000000000000000000$",
+          "expect": {
+            "validity": "invalid"
+          }
+        }
+      ]
+    }
+  ]
+}

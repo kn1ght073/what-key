@@ -14,9 +14,9 @@ Explicitly out of scope (see §7): live verification against provider APIs (reje
 ## 2. Design principles
 
 1. **Offline forever.** The product classifies strings that are often live secrets. A classifier that phones home is a leak with extra steps. No network-capable module will ever appear in the core; CI enforces this mechanically (§6.1).
-2. **Value-based detection.** Existing redaction tooling configures *field names* to mask (`fast-redact`, pino). Secrets arrive under unknown field names, naked inside error messages, or in pasted text — so `what-key` classifies the value itself, wherever it appears.
+2. **Value-based detection.** Existing redaction tooling configures _field names_ to mask (`fast-redact`, pino). Secrets arrive under unknown field names, naked inside error messages, or in pasted text — so `what-key` classifies the value itself, wherever it appears.
 3. **Never echo the input.** Result records carry a redacted preview (`ghp_****…9f2a`) by default. The full input is returned only behind an explicit opt-in.
-4. **Never throw.** `identify()` accepts garbage gracefully. Classification failure is a *result*, not an exception.
+4. **Never throw.** `identify()` accepts garbage gracefully. Classification failure is a _result_, not an exception.
 5. **The database is data, not code.** Patterns, validators, decoders, and confidence weights live in versioned JSON — loadable, mergeable, and reusable by other tools, including the planned `redact()` sister package.
 6. **One core, two faces.** Library and CLI share the same engine; no CLI-only logic exists.
 
@@ -77,13 +77,13 @@ For formats with internal structure, DECODE extracts readable contents:
 
 Confidence is the sum of the weights of every factor the candidate earned — nothing more mystical than that:
 
-| Factor | Weight | Earned when |
-|---|---|---|
-| `prefix-exact` | 0.45 | the input begins with the format's literal prefix |
-| `length-exact` | 0.25 | the length matches the format exactly (or its declared range) |
-| `charset-clean` | 0.15 | every character is legal for the format |
-| `structure-decoded` | 0.10 | internal structure parsed successfully (JWT, URL, PEM) |
-| `checksum-pass` | 0.05 | the format's internal checksum verified (where one exists) |
+| Factor              | Weight | Earned when                                                   |
+| ------------------- | ------ | ------------------------------------------------------------- |
+| `prefix-exact`      | 0.45   | the input begins with the format's literal prefix             |
+| `length-exact`      | 0.25   | the length matches the format exactly (or its declared range) |
+| `charset-clean`     | 0.15   | every character is legal for the format                       |
+| `structure-decoded` | 0.10   | internal structure parsed successfully (JWT, URL, PEM)        |
+| `checksum-pass`     | 0.05   | the format's internal checksum verified (where one exists)    |
 
 Weights live in the database configuration — they are data, versioned and tunable, not compiled into the engine. When multiple candidates survive scoring, each keeps its own confidence and the result preserves all of them; `best` points at the highest, with ties broken by pattern order (more specific first).
 
@@ -106,7 +106,7 @@ Full specification — entry schema, the 18 seed types, sourcing rules, ambiguit
 
 ## 6. Guarantees and their enforcement
 
-Principles are cheap; this section is about how each one is *mechanically* enforced.
+Principles are cheap; this section is about how each one is _mechanically_ enforced.
 
 ### 6.1 Offline forever
 

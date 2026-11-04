@@ -8,20 +8,20 @@ Mature secret scanners (gitleaks, trufflehog, GitGuardian) keep their detector k
 
 ## Landscape table
 
-| Tool | Link | What it is | What we took / left |
-|---|---|---|---|
-| gitleaks | https://github.com/gitleaks/gitleaks | Go secret scanner; large curated rule set | Took: rule shapes as *provenance hints* (PATTERN-DB.md §5). Left: the Go runtime. |
-| trufflehog | https://github.com/trufflesecurity/trufflehog | Go scanner; detectors as code; live verification mode | Took: detectors as a reference corpus. Left (permanently): live verification — ADR-002. |
-| GitGuardian | https://docs.gitguardian.com | SaaS detection; public docs on leak prevalence | Took: the threat model context (why value classification matters). Left: the SaaS. |
-| secretlint | https://github.com/secretlint/secretlint | npm source linter with a rule-plugin architecture | Took: plugin discipline, and it's the designated partner for repo scanning (we're the primitive underneath). |
-| sshpk | https://github.com/TritonDataCenter/node-sshpk | Node lib for SSH key parse/convert/fingerprint | Reference for per-format key handling — exactly the one-format silo pattern `what-key`'s DB avoids. |
-| jose | https://github.com/panva/jose | JOSE toolkit (JWT/JWK/PEM-SPKI) | Proves key-format pain is daily on npm; scoped to the JOSE family only. |
-| fast-redact | https://github.com/pinojs/fast-redact | Path-based redaction for pino | The incumbent approach `redact()` will complement by detecting *values* (ADR-001). |
-| @visulima/redact | https://www.npmjs.com/package/@visulima/redact | PII-category redaction | Same complement relationship; credential-value detection is unoccupied. |
-| helmet | https://github.com/helmetjs/helmet | Express security headers | Took: zero-config defaults with opt-outs as a UX model. |
-| lockfile-lint | https://github.com/lirantal/lockfile-lint | Lockfile integrity gate for CI | Took: "guard rail in the pipeline" placement. |
-| eslint-plugin-security | https://github.com/eslint-community/eslint-plugin-security | Dangerous-pattern lint rules | Took: detection-as-suggestions tone. |
-| is-my-node-vulnerable | https://github.com/RafaelGSS/is-my-node-vulnerable | One-command vuln check | Took: zero-friction, no-config UX bar to aim for. |
+| Tool                   | Link                                                       | What it is                                            | What we took / left                                                                                          |
+| ---------------------- | ---------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| gitleaks               | https://github.com/gitleaks/gitleaks                       | Go secret scanner; large curated rule set             | Took: rule shapes as _provenance hints_ (PATTERN-DB.md §5). Left: the Go runtime.                            |
+| trufflehog             | https://github.com/trufflesecurity/trufflehog              | Go scanner; detectors as code; live verification mode | Took: detectors as a reference corpus. Left (permanently): live verification — ADR-002.                      |
+| GitGuardian            | https://docs.gitguardian.com                               | SaaS detection; public docs on leak prevalence        | Took: the threat model context (why value classification matters). Left: the SaaS.                           |
+| secretlint             | https://github.com/secretlint/secretlint                   | npm source linter with a rule-plugin architecture     | Took: plugin discipline, and it's the designated partner for repo scanning (we're the primitive underneath). |
+| sshpk                  | https://github.com/TritonDataCenter/node-sshpk             | Node lib for SSH key parse/convert/fingerprint        | Reference for per-format key handling — exactly the one-format silo pattern `what-key`'s DB avoids.          |
+| jose                   | https://github.com/panva/jose                              | JOSE toolkit (JWT/JWK/PEM-SPKI)                       | Proves key-format pain is daily on npm; scoped to the JOSE family only.                                      |
+| fast-redact            | https://github.com/pinojs/fast-redact                      | Path-based redaction for pino                         | The incumbent approach `redact()` will complement by detecting _values_ (ADR-001).                           |
+| @visulima/redact       | https://www.npmjs.com/package/@visulima/redact             | PII-category redaction                                | Same complement relationship; credential-value detection is unoccupied.                                      |
+| helmet                 | https://github.com/helmetjs/helmet                         | Express security headers                              | Took: zero-config defaults with opt-outs as a UX model.                                                      |
+| lockfile-lint          | https://github.com/lirantal/lockfile-lint                  | Lockfile integrity gate for CI                        | Took: "guard rail in the pipeline" placement.                                                                |
+| eslint-plugin-security | https://github.com/eslint-community/eslint-plugin-security | Dangerous-pattern lint rules                          | Took: detection-as-suggestions tone.                                                                         |
+| is-my-node-vulnerable  | https://github.com/RafaelGSS/is-my-node-vulnerable         | One-command vuln check                                | Took: zero-friction, no-config UX bar to aim for.                                                            |
 
 ## Method notes
 

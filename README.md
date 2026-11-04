@@ -2,7 +2,7 @@
 
 > Paste any token. Find out what it is — offline, in one call.
 
-`what-key` answers a question every developer hits weekly: *"I found this string — is it an API key? Whose? Is it well-formed?"*
+`what-key` answers a question every developer hits weekly: _"I found this string — is it an API key? Whose? Is it well-formed?"_
 
 It is a **value-based credential identifier**: give it any string and it tells you which service the string looks like it belongs to, whether the format is internally valid, and — for structured formats like JWTs — what is inside. It runs **100% offline**: no network calls, ever, by design.
 
@@ -10,20 +10,20 @@ It is a **value-based credential identifier**: give it any string and it tells y
 
 - **Triage** — you find a string in a log, a screenshot, a config, or a ticket. Before you can rotate, report, or ignore it, you need to know what it is.
 - **Generator testing** — building tooling that mints tokens? Verify your output matches the real format.
-- **The foundation for safe logging** — the same pattern database powers a planned sister package, `redact()`, which masks credential *values* wherever they appear in logs and errors — not just the fields you remembered to configure.
+- **The foundation for safe logging** — the same pattern database powers a planned sister package, `redact()`, which masks credential _values_ wherever they appear in logs and errors — not just the fields you remembered to configure.
 
-The landscape gap: mature secret *scanners* (gitleaks, trufflehog, GitGuardian) keep their detector databases locked inside Go binaries and SaaS products. `secretlint` lints source files. Nothing on npm offers the primitive underneath all of them: *given this value, classify it.*
+The landscape gap: mature secret _scanners_ (gitleaks, trufflehog, GitGuardian) keep their detector databases locked inside Go binaries and SaaS products. `secretlint` lints source files. Nothing on npm offers the primitive underneath all of them: _given this value, classify it._
 
 ## Principles (non-negotiable)
 
-| # | Principle | Why |
-|---|---|---|
-| 1 | **Offline forever** | Users paste live secrets into a classifier. Trust is the product. No network-capable import will ever ship in the core; CI enforces it. |
-| 2 | **Value-based detection** | Classify the bytes in front of you — not the field name they arrived under. |
-| 3 | **Never echo the input** | Results carry a redacted preview by default (`ghp_****…9f2a`), never the full string, unless explicitly opted in. |
-| 4 | **Never throw** | `identify()` always returns a result record, even for garbage input. |
-| 5 | **The database is data, not code** | A versioned JSON pattern DB, reusable by other tools — including our own `redact()`. |
-| 6 | **One core, two faces** | First-class library and CLI, sharing the same engine and the same pattern DB. |
+| #   | Principle                          | Why                                                                                                                                     |
+| --- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Offline forever**                | Users paste live secrets into a classifier. Trust is the product. No network-capable import will ever ship in the core; CI enforces it. |
+| 2   | **Value-based detection**          | Classify the bytes in front of you — not the field name they arrived under.                                                             |
+| 3   | **Never echo the input**           | Results carry a redacted preview by default (`ghp_****…9f2a`), never the full string, unless explicitly opted in.                       |
+| 4   | **Never throw**                    | `identify()` always returns a result record, even for garbage input.                                                                    |
+| 5   | **The database is data, not code** | A versioned JSON pattern DB, reusable by other tools — including our own `redact()`.                                                    |
+| 6   | **One core, two faces**            | First-class library and CLI, sharing the same engine and the same pattern DB.                                                           |
 
 ## Status
 
@@ -45,10 +45,10 @@ import { identify } from 'what-key'
 // synthetic example token — all zeros, not a real credential
 const result = identify('Bearer ghp_000000000000000000000000000000000000')
 
-result.best.provider          // 'GitHub'
-result.best.label             // 'classic personal access token'
-result.best.validity          // 'structurally-valid'
-result.best.confidence        // 0.85
+result.best.provider // 'GitHub'
+result.best.label // 'classic personal access token'
+result.best.validity // 'structurally-valid'
+result.best.confidence // 0.85
 result.best.confidenceFactors // ['prefix-exact', 'length-exact', 'charset-clean']
 ```
 

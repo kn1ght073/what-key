@@ -1,0 +1,200 @@
+{
+  "entries": [
+    {
+      "id": "github-pat-classic",
+      "provider": "GitHub",
+      "label": "classic personal access token",
+      "category": "api-key",
+      "severity": "high",
+      "tier": 1,
+      "prefix": "ghp_",
+      "pattern": "^ghp_.+$",
+      "validators": {
+        "charset": "[A-Za-z0-9]",
+        "length": {
+          "min": 36,
+          "max": 36
+        }
+      },
+      "references": [
+        "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens",
+        "https://github.com/gitleaks/gitleaks"
+      ],
+      "testVectors": [
+        {
+          "kind": "positive",
+          "value": "ghp_000000000000000000000000000000000000",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "positive",
+          "value": "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "positive",
+          "value": "ghp_abc123abc123abc123abc123abc123abc123",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "ghp_short",
+          "expect": {
+            "validity": "invalid"
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "not-a-github-token",
+          "expect": {
+            "validity": "no-match"
+          }
+        },
+        {
+          "kind": "adversarial",
+          "value": "ghp_000000000000000000000000000000000000!",
+          "expect": {
+            "validity": "invalid"
+          }
+        }
+      ]
+    },
+    {
+      "id": "github-oauth-token",
+      "provider": "GitHub",
+      "label": "OAuth access token",
+      "category": "oauth-token",
+      "severity": "high",
+      "tier": 1,
+      "prefix": "gho_",
+      "pattern": "^gho_.+$",
+      "validators": {
+        "charset": "[A-Za-z0-9]",
+        "length": {
+          "min": 36,
+          "max": 36
+        }
+      },
+      "references": [
+        "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+        "https://github.com/gitleaks/gitleaks"
+      ],
+      "testVectors": [
+        {
+          "kind": "positive",
+          "value": "gho_000000000000000000000000000000000000",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "positive",
+          "value": "gho_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "positive",
+          "value": "gho_012345678901234567890123456789012345",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "gho_short",
+          "expect": {
+            "validity": "invalid"
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "ghx_000000000000000000000000000000000000",
+          "expect": {
+            "validity": "no-match"
+          }
+        },
+        {
+          "kind": "adversarial",
+          "value": "gho_00000000000000000000000000000000000_0",
+          "expect": {
+            "validity": "invalid"
+          }
+        }
+      ]
+    },
+    {
+      "id": "github-fine-grained-pat",
+      "provider": "GitHub",
+      "label": "fine-grained personal access token",
+      "category": "api-key",
+      "severity": "high",
+      "tier": 1,
+      "prefix": "github_pat_",
+      "pattern": "^github_pat_.+$",
+      "validators": {
+        "charset": "[A-Za-z0-9_]",
+        "length": {
+          "min": 59,
+          "max": 59
+        }
+      },
+      "references": [
+        "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens",
+        "https://github.com/gitleaks/gitleaks"
+      ],
+      "testVectors": [
+        {
+          "kind": "positive",
+          "value": "github_pat_00000000000000000000000000000000000000000000000000000000000",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "positive",
+          "value": "github_pat_a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+          "expect": {
+            "validity": "structurally-valid",
+            "confidence": 0.85
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "github_pat_short",
+          "expect": {
+            "validity": "invalid"
+          }
+        },
+        {
+          "kind": "negative",
+          "value": "github_pat_000000000000000000000000000000000000000000000000000000000000000",
+          "expect": {
+            "validity": "invalid"
+          }
+        },
+        {
+          "kind": "adversarial",
+          "value": "github_pat_00000000000000000000000000000000000000000000000000000000000-",
+          "expect": {
+            "validity": "invalid"
+          }
+        }
+      ]
+    }
+  ]
+}
