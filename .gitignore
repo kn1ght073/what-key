@@ -1,0 +1,12 @@
+# dependencies / build
+node_modules/
+dist/
+coverage/
+
+# environment — never commit real material here
+.env
+.env.*
+
+# misc
+*.log
+.DS_Store
