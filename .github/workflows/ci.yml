@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: lint · typecheck · test · build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (incl. ADR-002 no-network import ban)
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests + pattern DB selftest
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Assert no network modules in the build output (ADR-002)
+        run: |
+          if grep -rEln "require\(['\"](node:)?(http|https|net|dgram|tls|undici)['\"]\)|from ['\"](node:)?(http|https|net|dgram|tls|undici)['\"]" dist/; then
+            echo "::error::ADR-02 violation: network-capable module found in dist/"
+            exit 1
+          fi
+          echo "OK: dist/ is network-free"
+
+      - name: Assert no network identifiers in the bundle
+        run: |
+          if grep -rEln "XMLHttpRequest|WebSocket" dist/; then
+            echo "::error::ADR-02 violation: network global found in dist/"
+            exit 1
+          fi
+          echo "OK: no network globals in dist/"
