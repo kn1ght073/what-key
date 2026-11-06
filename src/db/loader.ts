@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DbIndex, PatternEntry } from '../types.js'
 
@@ -16,12 +16,45 @@ export function loadDatabase(dir: string): {
     const family = JSON.parse(readFileSync(join(dir, file), 'utf8')) as { entries: PatternEntry[] }
     entries.push(...family.entries)
   }
-  // Tier order first, then longest literal prefix within a tier (PATTERN-DB.md §7).
-  entries.sort((a, b) => a.tier - b.tier || b.pattern.length - a.pattern.length)
   return { weights: index.weights, entries }
 }
 
 /** Lists available provider-family files in a database directory. */
 export function listDatabaseFiles(dir: string): string[] {
   return readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json')
+}
+
+export interface UserDb {
+  weights: Record<string, number>
+  entries: PatternEntry[]
+}
+
+/**
+ * Loads a user-supplied DB for merging over the built-in set (CLI --db, API db option).
+ * Accepts a directory (index.json + family files like the built-in DB, or just family
+ * files) or a single JSON file ({ entries, weights? } or a bare entries array).
+ */
+export function loadUserDb(path: string): UserDb {
+  if (statSync(path).isDirectory()) {
+    if (existsSync(join(path, 'index.json'))) return loadDatabase(path)
+    const entries: PatternEntry[] = []
+    for (const file of listDatabaseFiles(path).sort()) {
+      const family = JSON.parse(readFileSync(join(path, file), 'utf8')) as {
+        entries?: PatternEntry[]
+      }
+      entries.push(...(family.entries ?? []))
+    }
+    return { weights: {}, entries }
+  }
+  const parsed = JSON.parse(readFileSync(path, 'utf8')) as
+    PatternEntry[] | { entries?: PatternEntry[]; weights?: Record<string, number> }
+  if (Array.isArray(parsed)) return { weights: {}, entries: parsed }
+  return { weights: parsed.weights ?? {}, entries: parsed.entries ?? [] }
+}
+
+/** Merge user entries over base entries — same id replaces, new ids append. */
+export function mergeEntries(base: PatternEntry[], user: PatternEntry[]): PatternEntry[] {
+  const byId = new Map(base.map((e) => [e.id, e]))
+  for (const e of user) byId.set(e.id, e)
+  return [...byId.values()]
 }

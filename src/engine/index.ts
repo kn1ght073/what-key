@@ -1,9 +1,12 @@
-import { join } from 'node:path'
-import type { IdentifyOptions, IdentifyResult, Match } from '../types.js'
-import { loadDatabase } from '../db/loader.js'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import type { Engine, IdentifyOptions, IdentifyResult, Match, PatternEntry } from '../types.js'
+import { loadDatabase, loadUserDb, mergeEntries } from '../db/loader.js'
 
-const DEFAULT_PATTERNS_DIR = join('patterns')
+// Resolves next to the compiled file: <root>/patterns in both src/ and dist/ layouts.
+const DEFAULT_PATTERNS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'patterns')
 const PREVIEW_MIN = 12
+const DEFAULT_MAX_MATCHES = 10
 
 /** Redacted preview: first 4 + last 4, fixed elision. Never echoes more by default (ADR-009). */
 export function makePreview(input: string): string {
@@ -11,7 +14,7 @@ export function makePreview(input: string): string {
   return `${input.slice(0, 4)}****…${input.slice(-4)}`
 }
 
-/** NORMALIZE: trim, strip wrapping quotes, strip auth schemes, bounded Basic re-entry. */
+/** NORMALIZE: trim, strip wrapping quotes, strip auth schemes. */
 export function normalize(input: string): string {
   let s = input.trim()
   const quotePairs: Array<[string, string]> = [
@@ -58,17 +61,54 @@ function scoreMatch(
   return { confidence: Math.min(confidence, 1), factors }
 }
 
-export interface Engine {
-  identify(input: string, options?: IdentifyOptions): IdentifyResult
+interface Compiled {
+  entry: PatternEntry
+  re: RegExp
 }
 
-/** Creates an engine bound to a pattern database directory. */
-export function createEngine(dbPath?: string): Engine {
-  const dir = dbPath ?? DEFAULT_PATTERNS_DIR
-  const { weights, entries } = loadDatabase(dir)
-  const compiled = entries.map((entry) => ({ entry, re: new RegExp(entry.pattern) }))
+function compile(entries: PatternEntry[]): Compiled[] {
+  return entries.map((entry) => ({ entry, re: new RegExp(entry.pattern) }))
+}
+
+/** Tier order first, then longest literal prefix within a tier (PATTERN-DB.md §7). */
+function sortEntries(entries: PatternEntry[]): PatternEntry[] {
+  return [...entries].sort((a, b) => a.tier - b.tier || b.pattern.length - a.pattern.length)
+}
+
+/**
+ * Creates an engine bound to a pattern database directory, optionally merged with a
+ * user DB (CLI --db). The identify() `db` option merges the same way, per call.
+ */
+export function createEngine(dbPath?: string, userDbPath?: string): Engine {
+  const base = loadDatabase(dbPath ?? DEFAULT_PATTERNS_DIR)
+  const initial = userDbPath ? loadUserDb(userDbPath) : undefined
+  const staticEntries = sortEntries(
+    initial ? mergeEntries(base.entries, initial.entries) : base.entries
+  )
+  const staticWeights = initial ? { ...base.weights, ...initial.weights } : base.weights
+  const staticCompiled = compile(staticEntries)
+  let mergedCache:
+    { key: string; compiled: Compiled[]; weights: Record<string, number> } | undefined
+
+  function activeSet(db: string | PatternEntry[] | undefined): {
+    compiled: Compiled[]
+    weights: Record<string, number>
+  } {
+    if (db === undefined) return { compiled: staticCompiled, weights: staticWeights }
+    if (mergedCache && mergedCache.key === (typeof db === 'string' ? db : JSON.stringify(db)))
+      return mergedCache
+    const user = typeof db === 'string' ? loadUserDb(db) : { weights: {}, entries: db }
+    mergedCache = {
+      key: typeof db === 'string' ? db : JSON.stringify(db),
+      compiled: compile(sortEntries(mergeEntries(staticEntries, user.entries))),
+      weights: { ...staticWeights, ...user.weights }
+    }
+    return mergedCache
+  }
 
   return {
+    entries: () => staticEntries,
+
     identify(input: string, options: IdentifyOptions = {}): IdentifyResult {
       const start = process.hrtime.bigint()
       const normalized = normalize(input ?? '')
@@ -77,6 +117,7 @@ export function createEngine(dbPath?: string): Engine {
       let error: string | undefined
 
       try {
+        const { compiled, weights } = activeSet(options.db)
         for (const { entry, re } of compiled) {
           considered++
           // MATCH: prefix + loose shape; malformed tokens must still surface as
@@ -98,7 +139,7 @@ export function createEngine(dbPath?: string): Engine {
             confidenceFactors: factors,
             references: entry.references
           })
-          if (matches.length >= (options.maxMatches ?? 10)) break
+          if (matches.length >= (options.maxMatches ?? DEFAULT_MAX_MATCHES)) break
         }
       } catch (e) {
         // Never throw (ARCHITECTURE.md §6.3) — degrade to a result record.
@@ -107,13 +148,14 @@ export function createEngine(dbPath?: string): Engine {
 
       const elapsedNs = Number(process.hrtime.bigint() - start)
       const sorted = matches.sort((a, b) => b.confidence - a.confidence)
-      const list = options.allMatches === false ? [] : sorted
-      return {
-        preview: makePreview(input ?? ''),
-        matches: list,
+      const result: IdentifyResult = {
+        preview: makePreview(normalized),
+        matches: options.allMatches === false ? sorted.slice(0, 1) : sorted,
         best: sorted[0] ?? null,
         stats: { candidatesConsidered: considered, elapsedNs, error }
       }
+      if (options.echoInput) result.input = input
+      return result
     }
   }
 }

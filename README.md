@@ -27,7 +27,7 @@ The landscape gap: mature secret _scanners_ (gitleaks, trufflehog, GitGuardian) 
 
 ## Status
 
-Pre-`v0.1.0` — **architecture phase**. This repository currently contains the architecture plan; implementation starts next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+**v0.1.0 development.** The engine, the pattern DB, and the CLI are implemented and passing CI (lint, typecheck, unit + selftest, build, network-free bundle assertions). Current DB coverage: GitHub (3 types), OpenAI (2), Anthropic (1) — the full 15-type seed corpus and npm publishing are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Architecture at a glance
 
@@ -35,7 +35,22 @@ Pre-`v0.1.0` — **architecture phase**. This repository currently contains the 
 
 Six-stage pipeline (NORMALIZE → MATCH → VALIDATE → DECODE → SCORE → REPORT) driven by a data-only pattern database. Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Planned interface (a taste)
+## Usage
+
+CLI (from a checkout — `npm install && npm run build` first):
+
+```console
+$ node dist/cli.js 'ghp_000000000000000000000000000000000000'   # synthetic example
+
+  provider    GitHub — classic personal access token
+  validity    structurally valid
+  confidence  0.85   (prefix-exact · length-exact · charset-clean)
+  severity    high
+  preview     ghp_****…0000
+  reference   https://docs.github.com/en/authentication
+```
+
+Three input modes — argument, `echo "$TOKEN" | what-key -` (stdin), or bare `what-key` for a masked prompt — keep values out of shell history. Flags: `--json`, `--best`, `--db <path>`, `--echo`, `--list`, `--selftest`. Exit codes: `0` match, `1` no match, `2` usage error, `3` selftest/internal failure. Full spec: [docs/CLI.md](docs/CLI.md).
 
 Library:
 
@@ -50,17 +65,13 @@ result.best.label // 'classic personal access token'
 result.best.validity // 'structurally-valid'
 result.best.confidence // 0.85
 result.best.confidenceFactors // ['prefix-exact', 'length-exact', 'charset-clean']
+result.preview // 'ghp_****…0000' — the input is never echoed back
 ```
 
-CLI:
+Custom patterns merge over the built-in set, per call or per engine:
 
-```console
-$ what-key 'ghp_000000000000000000000000000000000000'   # synthetic example
-
-  provider    GitHub — classic personal access token
-  validity    structurally valid
-  confidence  0.85   (prefix-exact · length-exact · charset-clean)
-  reference   https://docs.github.com/authentication
+```ts
+identify('tst_abcd', { db: [{ id: 'my-token', prefix: 'tst_' /* … */ }] })
 ```
 
 Specifications: [docs/API.md](docs/API.md) · [docs/CLI.md](docs/CLI.md).
@@ -75,6 +86,9 @@ docs/CLI.md            command-line specification and exit codes
 docs/ROADMAP.md        v0.1.0 → v1.0.0
 docs/DECISIONS.md      architecture decision records (ADRs)
 docs/SOURCES.md        landscape study: what exists, what was borrowed, what is missing
+src/                   engine, db loader, selftest, CLI (TypeScript, zero runtime deps)
+patterns/              the pattern DB itself — data, not code
+test/                  unit tests + the DB vector selftest
 assets/                rendered diagrams
 ```
 

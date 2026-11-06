@@ -66,6 +66,8 @@ export interface IdentifyResult {
   matches: Match[]
   best: Match | null
   stats: IdentifyStats
+  /** Present only when the caller passes echoInput: true (API.md §2). */
+  input?: string
 }
 
 export interface IdentifyOptions {
@@ -73,4 +75,25 @@ export interface IdentifyOptions {
   maxMatches?: number
   db?: string | PatternEntry[]
   echoInput?: boolean
+}
+
+export interface Engine {
+  identify(input: string, options?: IdentifyOptions): IdentifyResult
+  /** The active entry set (built-in, plus the user DB if the engine was created with one). */
+  entries(): PatternEntry[]
+}
+
+export interface SelftestFailure {
+  entryId: string
+  vector: TestVector
+  reason: string
+}
+
+export interface SelftestReport {
+  entries: number
+  total: number
+  passed: number
+  failed: number
+  perEntry: { id: string; passed: number; total: number }[]
+  failures: SelftestFailure[]
 }

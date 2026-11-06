@@ -35,6 +35,19 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: CLI smoke test (arg, stdin, exit codes, selftest)
+        run: |
+          # synthetic vectors only (ADR-008) — no real credentials here
+          node dist/cli.js 'ghp_000000000000000000000000000000000000' | grep -q "GitHub — classic personal access token"
+          echo 'sk-ant-api03-0000000000000000000000000000000000000000' | node dist/cli.js - --best | grep -q "Anthropic — API key"
+          node dist/cli.js 'hello world' > /dev/null && rc=$? || rc=$?
+          [ "$rc" -eq 1 ] || { echo "::error::expected exit 1 for no-match, got $rc"; exit 1; }
+          node dist/cli.js --selftest > /dev/null && rc=$? || rc=$?
+          [ "$rc" -eq 0 ] || { echo "::error::selftest failed with exit $rc"; exit 1; }
+          node dist/cli.js --nope > /dev/null 2>&1 && rc=$? || rc=$?
+          [ "$rc" -eq 2 ] || { echo "::error::expected exit 2 for usage error, got $rc"; exit 1; }
+          echo "OK: CLI smoke passed"
+
       - name: Assert no network modules in the build output (ADR-002)
         run: |
           if grep -rEln "require\(['\"](node:)?(http|https|net|dgram|tls|undici)['\"]\)|from ['\"](node:)?(http|https|net|dgram|tls|undici)['\"]" dist/; then
